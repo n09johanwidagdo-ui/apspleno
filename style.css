@@ -136,6 +136,7 @@ table.grid .stk{position:sticky;left:0;background:#f4f7fb;z-index:1}
 .leg table.lt td.low{background:#f8c9c9;color:#b00020;font-weight:bold}
 .leg table.lt tfoot td{background:#f4f4f4;font-weight:bold}
 .leg.pleno th.vh{height:150px}.leg.pleno th.gy{background:#fff3a0}.leg.pleno th.gb{background:#cdeff5}.leg.pleno{font-size:7.5pt}.leg.pleno table.lt th,.leg.pleno table.lt td{font-size:7.5pt;padding:2px 2px}
+.tg{display:inline-block;padding:0 6px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}.tg.k{background:#fff3cd;color:#8a5a00}.tg.l{background:#f8c9c9;color:#b00020}
 .gN{color:#000}.gK{color:#1a4fd0}.gM{color:#d00000}
 .leg th.vh{height:120px;width:22px;padding:2px 1px}
 .leg th.vh span{display:block;writing-mode:vertical-rl;transform:rotate(180deg);margin:0 auto;font-size:8pt;white-space:normal;max-height:115px;overflow:hidden}

@@ -79,6 +79,7 @@ const MENU = [
   { id: 'legger', t: 'Legger Nilai', sub: [1, 2, 3, 4, 5, 6] },
   { id: 'peringkat', t: 'Peringkat' },
   { id: 'pleno', t: 'Pleno Kelulusan', admin: true },
+  { id: 'rekapan', t: 'Rekapan', admin: true },
   { id: 'kartu', t: 'Kartu Pelajar', admin: true },
   { id: 'kelas', t: 'Data Kelas & Wali Kelas' },
   { id: 'mapel', t: 'Mata Pelajaran', admin: true },
@@ -673,6 +674,106 @@ VIEWS.pleno = async function () {
   $('#gprint').onclick = function () { if (d && d._show) printHtml('<div class="paper">' + plenoHtml(d, d._show, cfg, f.kelas) + '</div>', 'landscape'); };
   $('#psave').onclick = function () {
     api('savePleno', cfg).then(function (c) { S.f.plenoCfg = c; cfg = c; toast('Formulasi disimpan sebagai bawaan.', 'ok'); }).catch(fail);
+  };
+  await load();
+};
+
+/* ---------- Rekapan ---------- */
+function rekapRows(d, f) { return d.entries.filter(function (e) { return f.jenis === 'semua' || e.status === f.jenis; }); }
+function rekapLabel(e) { return e.status === 'kosong' ? '<span class="tg k">kosong</span>' : '<span class="tg l">' + fmt(e.nilai) + '</span>'; }
+function rekapTable(d, f, tab, rows, limit) {
+  let h = '', n = limit && rows.length > limit ? limit : rows.length;
+  if (tab === 'rincian') {
+    h = '<table class="t lt"><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th class="c">Smt</th><th>Mata Pelajaran</th><th class="c">Nilai</th><th>Status</th></tr></thead><tbody>';
+    if (!rows.length) h += '<tr><td colspan="8" class="c">Tidak ada data yang kosong / di bawah KKM. 🎉</td></tr>';
+    rows.slice(0, n).forEach(function (e, i) {
+      h += '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(e.nis) + '</td><td>' + esc(e.nama) + '</td><td>' + esc(e.kelas) + '</td><td class="c">' + e.sem + '</td><td>' + esc(e.mapel) + '</td><td class="c">' + (e.status === 'kosong' ? '' : fmt(e.nilai)) + '</td><td>' + (e.status === 'kosong' ? '<span class="tg k">Kosong</span>' : '<span class="tg l">Di bawah KKM</span>') + '</td></tr>';
+    });
+  } else if (tab === 'siswa') {
+    const by = {}, order = [];
+    rows.forEach(function (e) {
+      if (!by[e.nis]) { by[e.nis] = { nis: e.nis, nama: e.nama, kelas: e.kelas, kosong: 0, kkm: 0, sems: {} }; order.push(e.nis); }
+      const g = by[e.nis]; g[e.status]++; (g.sems[e.sem] = g.sems[e.sem] || []).push(e);
+    });
+    h = '<table class="t lt"><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th class="c">Kosong</th><th class="c">&lt; KKM</th><th>Rincian per semester</th></tr></thead><tbody>';
+    if (!order.length) h += '<tr><td colspan="7" class="c">Tidak ada data yang kosong / di bawah KKM. 🎉</td></tr>';
+    order.slice(0, limit ? limit : order.length).forEach(function (k, i) {
+      const g = by[k];
+      h += '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(g.nis) + '</td><td>' + esc(g.nama) + '</td><td>' + esc(g.kelas) + '</td><td class="c">' + g.kosong + '</td><td class="c">' + g.kkm + '</td><td>' +
+        Object.keys(g.sems).sort().map(function (s) {
+          const it = g.sems[s];
+          if (it.length === d.mapelCount[s] && it.every(function (e) { return e.status === 'kosong'; })) return '<div><b>S' + s + '</b>: <span class="tg k">semua mapel kosong (' + it.length + ')</span></div>';
+          return '<div><b>S' + s + '</b>: ' + g.sems[s].map(function (e) { return esc(e.mapel) + ' ' + rekapLabel(e); }).join('; ') + '</div>'; }).join('') + '</td></tr>';
+    });
+  } else {
+    const by = {}, order = [];
+    rows.forEach(function (e) {
+      const k = e.sem + '|' + e.slot;
+      if (!by[k]) { by[k] = { sem: e.sem, slot: e.slot, mapel: e.mapel, kosong: 0, kkm: 0 }; order.push(k); }
+      by[k][e.status]++;
+    });
+    order.sort(function (a, b) { return by[a].sem - by[b].sem || by[a].slot - by[b].slot; });
+    h = '<table class="t lt"><thead><tr><th>No</th><th class="c">Smt</th><th>Mata Pelajaran</th><th class="c">Siswa dicek</th><th class="c">Nilai kosong</th><th class="c">Di bawah KKM</th></tr></thead><tbody>';
+    if (!order.length) h += '<tr><td colspan="6" class="c">Tidak ada data yang kosong / di bawah KKM. 🎉</td></tr>';
+    order.forEach(function (k, i) {
+      const g = by[k];
+      h += '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + g.sem + '</td><td>' + esc(g.mapel) + '</td><td class="c">' + (d.perSem[g.sem] || 0) + '</td><td class="c">' + (g.kosong ? '<span class="tg k">' + g.kosong + '</span>' : '0') + '</td><td class="c">' + (g.kkm ? '<span class="tg l">' + g.kkm + '</span>' : '0') + '</td></tr>';
+    });
+  }
+  return h + '</tbody></table>';
+}
+VIEWS.rekapan = async function () {
+  const b = S.boot, f = S.f.rekapan = S.f.rekapan || { angkatan: b.angkatan[0] || '', jurusan: jurList()[0], semester: 'auto', kelas: '', jenis: 'semua', tab: 'rincian' };
+  if (b.angkatan.indexOf(f.angkatan) < 0) f.angkatan = b.angkatan[0] || '';
+  const TABS = [['rincian', 'Rincian'], ['siswa', 'Per siswa'], ['mapel', 'Per mata pelajaran']];
+  const tabsHtml = function () { return TABS.map(function (t) { return '<button class="tab' + (f.tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join(''); };
+  $('#view').innerHTML = '<h2>Rekapan Nilai Kosong &amp; di Bawah KKM</h2>' + filterBar(
+    fsel('ra', 'Angkatan', opt(b.angkatan, f.angkatan)) + fsel('rj', 'Jurusan', opt(jurList(), f.jurusan)) +
+    fsel('rs', 'Semester', opt([['auto', 'Semua semester yang sudah berjalan'], ['all', 'Semua semester (1–6)'], [1, 'Semester 1'], [2, 'Semester 2'], [3, 'Semester 3'], [4, 'Semester 4'], [5, 'Semester 5'], [6, 'Semester 6']], f.semester)) +
+    fsel('rk', 'Kelas', opt(kelasList('', f.jurusan), f.kelas, 'Semua kelas')) +
+    fsel('rt', 'Tampilkan', opt([['semua', 'Kosong & di bawah KKM'], ['kosong', 'Hanya yang kosong'], ['kkm', 'Hanya di bawah KKM']], f.jenis)) +
+    '<button class="btn" id="rgo">Tampilkan</button><button class="btn sec" id="rcsv">⬇ CSV</button><button class="btn grn" id="rprint">🖨 Cetak</button>') +
+    '<div id="rsum"></div><div class="tabs" id="rtabs">' + tabsHtml() + '</div><div id="rnote"></div><div id="rbox"></div>';
+  let d = null, all = false;
+  const draw = function () {
+    if (!d) return;
+    const rows = rekapRows(d, f);
+    const nk = rows.filter(function (e) { return e.status === 'kosong'; }).length, nb = rows.length - nk;
+    const sis = {}; rows.forEach(function (e) { sis[e.nis] = 1; });
+    $('#rsum').innerHTML = '<div class="stat"><div class="s"><span class="muted">Siswa diperiksa</span><b>' + d.siswaCount + '</b></div><div class="s"><span class="muted">Siswa bermasalah</span><b>' + Object.keys(sis).length + '</b></div>' +
+      '<div class="s"><span class="muted">Nilai kosong</span><b style="color:#8a5a00">' + nk + '</b></div><div class="s"><span class="muted">Di bawah KKM (&lt; ' + d.kkm + ')</span><b style="color:#b00020">' + nb + '</b></div></div>';
+    $('#rnote').innerHTML = d.noMapel.length ? '<div class="note">Semester ' + d.noMapel.join(', ') + ' dilewati karena mata pelajaran belum diatur untuk angkatan ini (menu Mata Pelajaran).</div>' : '';
+    const LIM = 300, limited = f.tab === 'rincian' && !all && rows.length > LIM;
+    $('#rbox').innerHTML = '<div class="wrap">' + rekapTable(d, f, f.tab, rows, limited ? LIM : 0) + '</div>' +
+      (limited ? '<div class="pager"><span class="muted">Menampilkan ' + LIM + ' dari ' + rows.length + ' baris</span><button class="btn sm sec" id="rall">Tampilkan semua</button></div>' : '');
+    if ($('#rall')) $('#rall').onclick = function () { all = true; draw(); };
+  };
+  const load = async function () {
+    f.angkatan = $('#ra').value; f.jurusan = $('#rj').value; f.semester = $('#rs').value; f.kelas = $('#rk').value; f.jenis = $('#rt').value;
+    if (!f.angkatan) { $('#rbox').innerHTML = '<div class="empty">Belum ada angkatan.</div>'; return; }
+    all = false;
+    d = await api('rekapan', { angkatan: f.angkatan, jurusan: f.jurusan, semester: /^[1-6]$/.test(f.semester) ? Number(f.semester) : '', semua: f.semester === 'all', kelas: f.kelas });
+    draw();
+  };
+  $('#rtabs').onclick = function (e) { const t = e.target.closest('button[data-t]'); if (!t) return; f.tab = t.dataset.t; $('#rtabs').innerHTML = tabsHtml(); draw(); };
+  $('#rj').onchange = function () { $('#rk').innerHTML = opt(kelasList('', this.value), '', 'Semua kelas'); };
+  $('#rt').onchange = function () { f.jenis = this.value; draw(); };
+  $('#rgo').onclick = function () { load().catch(fail); };
+  $('#rcsv').onclick = function () {
+    if (!d) return;
+    const q = function (v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; };
+    const lines = [['NIS', 'Nama', 'Kelas', 'Semester', 'Mata Pelajaran', 'Nilai', 'Status'].map(q).join(',')].concat(rekapRows(d, f).map(function (e) {
+      return [e.nis, e.nama, e.kelas, e.sem, e.mapel, e.nilai, e.status === 'kosong' ? 'Kosong' : 'Di bawah KKM'].map(q).join(',');
+    }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'rekapan-' + f.jurusan + '-' + f.angkatan.replace('/', '-') + '.csv'; a.click();
+  };
+  $('#rprint').onclick = function () {
+    if (!d) return;
+    const rows = rekapRows(d, f), jn = { rincian: 'Rincian', siswa: 'Per Siswa', mapel: 'Per Mata Pelajaran' }[f.tab];
+    printHtml('<div class="paper"><div class="rk"><div class="lh"><b>REKAPAN NILAI KOSONG &amp; DI BAWAH KKM (' + jn.toUpperCase() + ')</b>' + esc(S.boot.settings.namaSekolah) + '</div><div style="margin-bottom:6px">Angkatan <b>' + esc(f.angkatan) + '</b> · Jurusan <b>' + esc(f.jurusan) + '</b>' +
+      (f.kelas ? ' · Kelas <b>' + esc(f.kelas) + '</b>' : '') + ' · KKM <b>' + d.kkm + '</b> · Dicetak ' + hariIni() + '</div>' + rekapTable(d, f, f.tab, rows, 0) + '</div></div>', 'portrait');
   };
   await load();
 };

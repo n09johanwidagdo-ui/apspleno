@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b1f3a">
+  <title>Pengolahan Nilai Siswa</title>
+  <script>try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <link rel="stylesheet" href="vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="style.css">
+  <style id="pageStyle"></style>
+</head>
+<body>
+  <div id="loader"></div>
+
+  <!-- ============ HALAMAN LOGIN ============ -->
+  <div id="loginPage" class="hide">
+    <button class="icon-btn login-theme" onclick="A.toggleTheme()" title="Mode gelap / terang"><i class="bi bi-moon-stars"></i></button>
+    <div class="lg-hero">
+      <div class="lg-orb o1"></div><div class="lg-orb o2"></div>
+      <div class="lg-hero-in">
+        <div class="lg-logo"><i class="bi bi-mortarboard-fill"></i></div>
+        <h1>Pengolahan<br>Nilai Siswa</h1>
+        <p id="lgSchool" class="lg-school">Sekolah Menengah Kejuruan</p>
+        <ul class="lg-feat">
+          <li><i class="bi bi-table"></i> Legger, peringkat &amp; pleno kelulusan</li>
+          <li><i class="bi bi-mortarboard"></i> Transkrip &amp; lembar penilaian siap cetak</li>
+          <li><i class="bi bi-shield-check"></i> Hak akses diatur per guru</li>
+        </ul>
+      </div>
+    </div>
+    <div class="lg-pane">
+      <form id="lgForm" class="lg-card" autocomplete="on">
+        <div class="lg-mini"><i class="bi bi-mortarboard-fill"></i></div>
+        <h2>Selamat datang</h2>
+        <p class="muted">Masuk untuk melanjutkan ke aplikasi.</p>
+        <label for="lgUser">Username</label>
+        <div class="field"><i class="bi bi-person"></i><input type="text" id="lgUser" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Username"></div>
+        <label for="lgPass">Password</label>
+        <div class="field"><i class="bi bi-lock"></i><input type="password" id="lgPass" autocomplete="current-password" placeholder="Password"><button type="button" class="eye" id="lgEye" title="Tampilkan password"><i class="bi bi-eye"></i></button></div>
+        <div id="lgErr" class="lg-err hide"></div>
+        <button class="btn lg-btn" id="lgBtn" type="submit"><span>Masuk</span><i class="bi bi-arrow-right"></i></button>
+        <div id="lgGuestBox" class="lg-guest hide">
+          <div class="or"><span>atau</span></div>
+          <button type="button" class="btn sec lg-btn" id="lgGuest"><i class="bi bi-eye"></i><span>Masuk sebagai Pengunjung</span></button>
+        </div>
+        <small class="muted lg-foot">Lupa password? Hubungi admin sekolah.</small>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ APLIKASI ============ -->
+  <div id="app" class="hide">
+    <div id="scrim" onclick="A.toggleMenu(false)"></div>
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-logo"><i class="bi bi-mortarboard-fill"></i></div>
+        <div class="brand-t"><b id="brandName">Pengolahan Nilai</b><small id="brandSub"></small></div>
+      </div>
+      <nav id="menu"></nav>
+      <div class="side-foot"><i class="bi bi-stars"></i> Pengolahan Nilai Siswa</div>
+    </aside>
+    <main>
+      <header id="topbar">
+        <button id="burger" class="icon-btn" onclick="A.toggleMenu()" title="Menu" aria-label="Menu"><i class="bi bi-list"></i></button>
+        <div class="crumb"><small id="crumbSmall">Beranda</small><b id="pageTitle"></b></div>
+        <div class="grow"></div>
+        <span id="roleBadge" class="badge vis"></span>
+        <button class="icon-btn" id="themeBtn" onclick="A.toggleTheme()" title="Mode gelap / terang" aria-label="Mode gelap"><i class="bi bi-moon-stars"></i></button>
+        <div class="udrop">
+          <button class="ubtn" id="userBtn" onclick="A.toggleUser(event)">
+            <span class="avatar" id="avatar">A</span>
+            <span class="uname"><b id="uName">-</b><small id="uRole"></small></span>
+            <i class="bi bi-chevron-down"></i>
+          </button>
+          <div class="umenu hide" id="userMenu">
+            <button id="umPass" onclick="A.changePass()"><i class="bi bi-key"></i> Ganti password</button>
+            <button onclick="A.logout()" class="danger"><i class="bi bi-box-arrow-right"></i> <span id="umOut">Keluar</span></button>
+          </div>
+        </div>
+      </header>
+      <section id="view"><div class="empty">Memuat aplikasi…</div></section>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast"></div>
+  <div id="printArea"></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
